@@ -1,0 +1,24 @@
+# Environment & Runtime State
+.env
+db_data/
+caddy_data/
+caddy_config/
+
+# Serena Local Cache (keep project.yml and memories tracked!)
+.serena/cache/
+.serena/project.local.yml
+
+# Ignore WordPress Core (auto-populated by container on first boot)
+wp_data/*
+!wp_data/wp-content/
+
+# Track only themes, plugins, and uploads inside wp-content
+wp_data/wp-content/*
+!wp_data/wp-content/themes/
+!wp_data/wp-content/plugins/
+!wp_data/wp-content/uploads/
+
+# Ignore default bundled WordPress themes & plugins
+wp_data/wp-content/themes/twenty*/
+wp_data/wp-content/plugins/akismet/
+wp_data/wp-content/plugins/hello.php
