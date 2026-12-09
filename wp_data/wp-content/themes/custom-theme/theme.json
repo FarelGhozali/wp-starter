@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": {
+      "contentSize": "760px",
+      "wideSize": "1160px"
+    },
+    "color": {
+      "palette": [
+        { "slug": "base", "color": "#ffffff", "name": "Base" },
+        { "slug": "surface", "color": "#f8fafc", "name": "Surface" },
+        { "slug": "contrast", "color": "#0f172a", "name": "Contrast" },
+        { "slug": "muted", "color": "#475569", "name": "Muted" },
+        { "slug": "accent", "color": "#2563eb", "name": "Accent" }
+      ]
+    },
+    "typography": {
+      "fontFamilies": [
+        {
+          "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif",
+          "slug": "system-sans",
+          "name": "System Sans"
+        },
+        {
+          "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+          "slug": "system-mono",
+          "name": "System Mono"
+        }
+      ]
+    }
+  }
+}
