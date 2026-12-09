@@ -35,6 +35,13 @@ WP_ADMIN_USER="${WP_ADMIN_USER:-admin}"
 WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-admin123}"
 WP_ADMIN_EMAIL="${WP_ADMIN_EMAIL:-admin@example.com}"
 
+if [ ! -d db_data ] || [ -z "$(ls -A db_data 2>/dev/null)" ]; then
+  if "${COMPOSE_CMD[@]}" ps -q 2>/dev/null | grep -q .; then
+    echo "Detected stale containers with missing db_data/; recreating stack..."
+    "${COMPOSE_CMD[@]}" down
+  fi
+fi
+
 echo "Starting containers with ${COMPOSE_CMD[*]}..."
 "${COMPOSE_CMD[@]}" up -d
 
