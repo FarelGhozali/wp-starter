@@ -51,6 +51,9 @@ if [ ! -f wp_data/wp-config.php ]; then
   exit 1
 fi
 
+mkdir -p wp_data/wp-content/uploads
+"${COMPOSE_CMD[@]}" run --rm --user root --entrypoint sh wpcli -c "chown -R 33:33 /var/www/html/wp-content/uploads" >/dev/null 2>&1 || true
+
 if "${COMPOSE_CMD[@]}" run --rm wpcli wp core is-installed >/dev/null 2>&1; then
   echo "WordPress is already installed."
 else
