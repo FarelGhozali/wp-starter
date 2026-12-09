@@ -1,0 +1,51 @@
+name: Scheduled CI — Monthly Upstream Stack Check
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: scheduled-upstream-check
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  upstream-stack-health:
+    name: Upstream Base Images Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Pull latest upstream container images
+        run: docker compose pull
+
+      - name: Bootstrap WordPress stack via init-wp.sh
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/init-wp.sh
+
+      - name: Verify frontend and custom REST API health endpoint
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/wp-json/custom/v1/health | grep -q '"status":"ok"'; then
+              echo "Upstream stack health check passed."
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Upstream stack health check failed" >&2
+              docker compose logs
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl -fsSI http://localhost:8080/ | head -n 1
+
+      - name: Teardown containers and volumes
+        if: always()
+        run: docker compose down -v --remove-orphans || true
