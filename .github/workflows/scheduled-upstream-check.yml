@@ -1,8 +1,8 @@
-name: Scheduled CI — Monthly Upstream Stack Check
+name: Scheduled CI — Daily Upstream Stack Check
 
 on:
   schedule:
-    - cron: "0 2 1 * *"
+    - cron: "0 2 * * *"
   workflow_dispatch:
 
 concurrency:
