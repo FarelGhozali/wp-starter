@@ -1,0 +1,96 @@
+name: CI — Lint & Container Smoke Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    name: Static & Config Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: none
+          coverage: none
+
+      - name: PHP syntax lint (theme & core plugin)
+        run: |
+          find wp_data/wp-content/themes/custom-theme wp_data/wp-content/plugins/custom-core \
+            -type f -name '*.php' -exec php -l {} +
+
+      - name: Lint automation scripts with ShellCheck
+        run: shellcheck scripts/*.sh
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+  container-smoke-test:
+    name: End-to-End Container Smoke Test
+    needs: static-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bootstrap WordPress stack via init-wp.sh
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/init-wp.sh
+
+      - name: Verify frontend and custom REST API health endpoint
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/wp-json/custom/v1/health | grep -q '"status":"ok"'; then
+              echo "REST API health check passed."
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Timed out waiting for /wp-json/custom/v1/health" >&2
+              docker compose logs
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl -fsSI http://localhost:8080/ | head -n 1
+
+      - name: Verify database snapshot & re-hydration (sync-db.sh & reset-db.sh)
+        run: |
+          ./scripts/sync-db.sh
+          test -s database/init.sql
+
+          ./scripts/reset-db.sh
+
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/wp-json/custom/v1/health | grep -q '"status":"ok"'; then
+              echo "Post-reset REST API health check passed."
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Timed out waiting for health endpoint after reset-db.sh" >&2
+              docker compose logs
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Teardown containers and volumes
+        if: always()
+        run: docker compose down -v --remove-orphans || true
