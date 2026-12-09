@@ -183,7 +183,7 @@ sed -i 's/WP_PORT=8080/WP_PORT=8081/' .env
 docker compose up -d
 ```
 
-*(Note: If you change `WP_PORT` on an already-seeded database, update the stored URLs in the database once via WP-CLI: `docker compose run --rm wpcli search-replace 'http://localhost:8080' 'http://localhost:8081'`.)*
+*(Note: If you change `WP_PORT` on an already-seeded database, update the stored URLs in the database once via WP-CLI: `docker compose run --rm wpcli wp search-replace 'http://localhost:8080' 'http://localhost:8081'`.)*
 
 ---
 
@@ -235,20 +235,20 @@ The `wpcli` service runs under the `tools` Compose profile (`user: 33:33` matchi
 
 ```bash
 # Create and publish a new static page
-docker compose run --rm wpcli post create   --post_type=page   --post_title="About"   --post_name="about"   --post_status=publish
+docker compose run --rm wpcli wp post create   --post_type=page   --post_title="About"   --post_name="about"   --post_status=publish
 
 # Create a primary navigation menu and assign it to the theme's 'primary' location
-docker compose run --rm wpcli menu create "Main Menu"
-docker compose run --rm wpcli menu location assign main-menu primary
-docker compose run --rm wpcli menu item add-custom main-menu "Home" "http://localhost:8080/"
-docker compose run --rm wpcli menu item add-post main-menu $(docker compose run --rm wpcli post list --post_type=page --name=about --field=ID)
+docker compose run --rm wpcli wp menu create "Main Menu"
+docker compose run --rm wpcli wp menu location assign main-menu primary
+docker compose run --rm wpcli wp menu item add-custom main-menu "Home" "http://localhost:8080/"
+docker compose run --rm wpcli wp menu item add-post main-menu $(docker compose run --rm wpcli wp post list --post_type=page --name=about --field=ID)
 
 # Install and activate a plugin from WordPress.org
-docker compose run --rm wpcli plugin install seo-by-rank-math --activate
+docker compose run --rm wpcli wp plugin install seo-by-rank-math --activate
 
 # Inspect active options or registered rewrite rules
-docker compose run --rm wpcli option get blogname
-docker compose run --rm wpcli rewrite list
+docker compose run --rm wpcli wp option get blogname
+docker compose run --rm wpcli wp rewrite list
 ```
 
 ---
@@ -282,7 +282,7 @@ You are connected to a containerized code-first WordPress starter repository via
 1. Edit theme code strictly inside `wp_data/wp-content/themes/custom-theme/` and business logic/APIs inside `wp_data/wp-content/plugins/custom-core/`.
 2. Never scan or modify `wp_data/wp-admin/`, `wp_data/wp-includes/`, `db_data/`, or `database/init.sql` directly.
 3. Use symbolic PHP tools (`get_symbols_overview`, `find_symbol`, `replace_symbol_body`) rather than reading entire files.
-4. Use `docker compose run --rm wpcli <command>` via shell execution to create pages, configure menus, or update options instead of asking me to click through `wp-admin`.
+4. Use `docker compose run --rm wpcli wp <command>` via shell execution to create pages, configure menus, or update options instead of asking me to click through `wp-admin`.
 ```
 
 ---

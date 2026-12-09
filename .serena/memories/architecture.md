@@ -11,4 +11,4 @@
 ## Development Rules
 1. Keep presentation code inside `wp_data/wp-content/themes/custom-theme/` and business logic / REST endpoints inside `wp_data/wp-content/plugins/custom-core/`.
 2. Never edit WordPress core files (`wp_data/wp-admin/`, `wp_data/wp-includes/`).
-3. Use `docker compose run --rm wpcli <command>` (or `podman compose`) for pages, menus, options, and plugin management instead of manual GUI clicks.
+3. Use `docker compose run --rm wpcli wp <command>` (or `podman compose`) for pages, menus, options, and plugin management instead of manual GUI clicks.
