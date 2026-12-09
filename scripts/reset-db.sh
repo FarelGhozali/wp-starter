@@ -8,25 +8,36 @@ if [ ! -f database/init.sql ]; then
   exit 1
 fi
 
-if docker compose version >/dev/null 2>&1; then
-  COMPOSE_CMD=(docker compose)
-elif command -v podman-compose >/dev/null 2>&1; then
-  COMPOSE_CMD=(podman-compose)
-elif podman compose version >/dev/null 2>&1; then
-  COMPOSE_CMD=(podman compose)
-else
-  echo "Error: Neither 'docker compose' nor 'podman compose' is available." >&2
-  exit 1
-fi
+detect_compose() {
+  if podman compose version >/dev/null 2>&1 && podman compose ps -q 2>/dev/null | grep -q .; then
+    COMPOSE_CMD=(podman compose)
+  elif docker compose version >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose ps -q 2>/dev/null | grep -q .; then
+    COMPOSE_CMD=(docker compose)
+  elif docker compose version >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    COMPOSE_CMD=(docker compose)
+  elif podman compose version >/dev/null 2>&1; then
+    COMPOSE_CMD=(podman compose)
+  elif command -v podman-compose >/dev/null 2>&1; then
+    COMPOSE_CMD=(podman-compose)
+  else
+    echo "Error: Neither a running Docker daemon ('docker compose') nor 'podman compose' is available." >&2
+    exit 1
+  fi
+}
+
+detect_compose
 
 echo "Stopping containers and resetting db_data/ from database/init.sql..."
 "${COMPOSE_CMD[@]}" down
 
 if [ -d db_data ]; then
-  if command -v podman >/dev/null 2>&1 && podman unshare true >/dev/null 2>&1; then
+  if [ "${COMPOSE_CMD[0]}" = "podman" ] || [ "${COMPOSE_CMD[0]}" = "podman-compose" ]; then
     podman unshare rm -rf db_data 2>/dev/null || rm -rf db_data
   else
-    rm -rf db_data
+    rm -rf db_data 2>/dev/null || {
+      "${COMPOSE_CMD[@]}" run --rm --no-deps --entrypoint sh mariadb -c "rm -rf /var/lib/mysql/* /var/lib/mysql/.[!.]*"
+      rmdir db_data 2>/dev/null || true
+    }
   fi
 fi
 
