@@ -18,7 +18,9 @@ wp_data/wp-content/*
 !wp_data/wp-content/plugins/
 !wp_data/wp-content/uploads/
 
-# Ignore default bundled WordPress themes & plugins
+# Ignore default bundled WordPress themes, plugins, and stub index files
+wp_data/wp-content/themes/index.php
 wp_data/wp-content/themes/twenty*/
+wp_data/wp-content/plugins/index.php
 wp_data/wp-content/plugins/akismet/
 wp_data/wp-content/plugins/hello.php
