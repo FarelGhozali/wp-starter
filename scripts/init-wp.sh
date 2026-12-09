@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [ -f .env ]; then
+  set -a
+  source .env
+  set +a
+fi
+
+if docker compose version >/dev/null 2>&1; then
+  COMPOSE_CMD=(docker compose)
+elif command -v podman-compose >/dev/null 2>&1; then
+  COMPOSE_CMD=(podman-compose)
+elif podman compose version >/dev/null 2>&1; then
+  COMPOSE_CMD=(podman compose)
+else
+  echo "Error: Neither 'docker compose' nor 'podman compose' is available." >&2
+  exit 1
+fi
+
+WP_PORT="${WP_PORT:-8080}"
+WP_URL="${WP_URL:-http://localhost:${WP_PORT}}"
+WP_TITLE="${WP_TITLE:-Custom WordPress}"
+WP_ADMIN_USER="${WP_ADMIN_USER:-admin}"
+WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-admin123}"
+WP_ADMIN_EMAIL="${WP_ADMIN_EMAIL:-admin@example.com}"
+
+echo "Starting containers..."
+"${COMPOSE_CMD[@]}" up -d
+
+echo "Waiting for WordPress core files to initialize in wp_data/..."
+for i in $(seq 1 60); do
+  if [ -f wp_data/wp-config.php ] && [ -f wp_data/wp-settings.php ]; then
+    break
+  fi
+  sleep 1
+done
+
+if [ ! -f wp_data/wp-config.php ]; then
+  echo "Error: Timed out waiting for wp_data/wp-config.php." >&2
+  exit 1
+fi
+
+if "${COMPOSE_CMD[@]}" run --rm wpcli core is-installed >/dev/null 2>&1; then
+  echo "WordPress is already installed."
+else
+  echo "Installing WordPress core at ${WP_URL}..."
+  "${COMPOSE_CMD[@]}" run --rm wpcli core install     --url="${WP_URL}"     --title="${WP_TITLE}"     --admin_user="${WP_ADMIN_USER}"     --admin_password="${WP_ADMIN_PASSWORD}"     --admin_email="${WP_ADMIN_EMAIL}"     --skip-email
+fi
+
+echo "Activating custom-theme, custom-core, and pretty permalinks..."
+"${COMPOSE_CMD[@]}" run --rm wpcli theme activate custom-theme
+"${COMPOSE_CMD[@]}" run --rm wpcli plugin activate custom-core
+"${COMPOSE_CMD[@]}" run --rm wpcli rewrite structure '/%postname%/' --hard
+
+echo "Exporting initial database snapshot..."
+./scripts/sync-db.sh
+
+echo ""
+echo "Bootstrap complete!"
+echo "  Frontend : ${WP_URL}"
+echo "  WP Admin : ${WP_URL}/wp-admin"
+echo "  Username : ${WP_ADMIN_USER}"
+echo "  Password : ${WP_ADMIN_PASSWORD}"
