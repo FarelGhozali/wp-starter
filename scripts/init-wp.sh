@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 
 if [ -f .env ]; then
   set -a
+  # shellcheck source=/dev/null
   source .env
   set +a
 fi
@@ -46,7 +47,7 @@ echo "Starting containers with ${COMPOSE_CMD[*]}..."
 "${COMPOSE_CMD[@]}" up -d
 
 echo "Waiting for WordPress core files to initialize in wp_data/..."
-for i in $(seq 1 60); do
+for ((attempt = 1; attempt <= 60; attempt++)); do
   if [ -f wp_data/wp-config.php ] && [ -f wp_data/wp-settings.php ]; then
     break
   fi
